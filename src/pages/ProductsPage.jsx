@@ -171,7 +171,7 @@ export default function ProductsPage() {
     setFormData({
       name: product.name || '',
       shortDescription: product.shortDescription || '',
-      description: product.description || '',
+      description: (product.description || '') === (product.shortDescription || '') ? '' : product.description || '',
       gender: (product.gender || 'MEN').toUpperCase() === 'WOMEN' ? 'WOMEN' : 'MEN',
       notes: product.notes || { top: [], heart: [], base: [] },
       variants: normalizedVariants,
@@ -717,6 +717,18 @@ export default function ProductsPage() {
                     className="rounded-control border border-line bg-surface px-3 text-ink placeholder:text-ink-3 outline-none transition-colors hover:border-ink-3 focus:border-brand-700 focus:ring-2 focus:ring-brand-700/15 disabled:bg-canvas disabled:text-ink-3 h-9 text-xs w-full"
                   />
                 </div>
+
+                {/* Full Description */}
+                <div>
+                  <label className="block font-semibold text-ink-2 mb-1">الوصف الكامل (Full Description)</label>
+                  <textarea
+                    rows="4"
+                    value={formData.description}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    placeholder="يظهر في صفحة المنتج تحت (Maison Specifications). اتركه فارغاً لاستخدام الوصف المختصر."
+                    className="rounded-control border border-line bg-surface px-3 py-2 text-ink placeholder:text-ink-3 outline-none transition-colors hover:border-ink-3 focus:border-brand-700 focus:ring-2 focus:ring-brand-700/15 text-xs w-full leading-relaxed"
+                  />
+                </div>
               </div>
 
               {/* Section 2: Fragrance Notes */}
@@ -773,11 +785,11 @@ export default function ProductsPage() {
                 </p>
                 <div>
                   <label className="block font-semibold text-ink-2 mb-1">Product name (English)</label>
-                  <input type="text" value={en.name} onChange={(e) => setEn({ ...en, name: e.target.value })} placeholder="NIGHT" className="rounded-control border border-line bg-surface px-3 text-ink placeholder:text-ink-3 outline-none transition-colors hover:border-ink-3 focus:border-brand-700 focus:ring-2 focus:ring-brand-700/15 h-9 text-xs w-full" />
+                  <input type="text" value={en.name} onChange={(e) => setEn({ ...en, name: e.target.value })} placeholder="Product name in English" className="rounded-control border border-line bg-surface px-3 text-ink placeholder:text-ink-3 outline-none transition-colors hover:border-ink-3 focus:border-brand-700 focus:ring-2 focus:ring-brand-700/15 h-9 text-xs w-full" />
                 </div>
                 <div>
                   <label className="block font-semibold text-ink-2 mb-1">Short description (English)</label>
-                  <textarea rows="2" value={en.shortDescription} onChange={(e) => setEn({ ...en, shortDescription: e.target.value })} placeholder="A warm, dark evening scent opening with red ginger and cardamom..." className="rounded-control border border-line bg-surface px-3 text-ink placeholder:text-ink-3 outline-none transition-colors hover:border-ink-3 focus:border-brand-700 focus:ring-2 focus:ring-brand-700/15 h-9 text-xs w-full" />
+                  <textarea rows="2" value={en.shortDescription} onChange={(e) => setEn({ ...en, shortDescription: e.target.value })} placeholder="Short description in English" className="rounded-control border border-line bg-surface px-3 text-ink placeholder:text-ink-3 outline-none transition-colors hover:border-ink-3 focus:border-brand-700 focus:ring-2 focus:ring-brand-700/15 h-9 text-xs w-full" />
                 </div>
                 <div>
                   <label className="block font-semibold text-ink-2 mb-1">Full description (English)</label>
@@ -786,15 +798,15 @@ export default function ProductsPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="block font-semibold text-ink-2 mb-1">Top notes</label>
-                    <input type="text" value={en.top} onChange={(e) => setEn({ ...en, top: e.target.value })} placeholder="Red ginger, Cardamom" className="rounded-control border border-line bg-surface px-3 text-ink placeholder:text-ink-3 outline-none transition-colors hover:border-ink-3 focus:border-brand-700 focus:ring-2 focus:ring-brand-700/15 h-9 text-xs w-full" />
+                    <input type="text" value={en.top} onChange={(e) => setEn({ ...en, top: e.target.value })} placeholder="Comma separated" className="rounded-control border border-line bg-surface px-3 text-ink placeholder:text-ink-3 outline-none transition-colors hover:border-ink-3 focus:border-brand-700 focus:ring-2 focus:ring-brand-700/15 h-9 text-xs w-full" />
                   </div>
                   <div>
                     <label className="block font-semibold text-ink-2 mb-1">Heart notes</label>
-                    <input type="text" value={en.heart} onChange={(e) => setEn({ ...en, heart: e.target.value })} placeholder="Coffee, Caramel" className="rounded-control border border-line bg-surface px-3 text-ink placeholder:text-ink-3 outline-none transition-colors hover:border-ink-3 focus:border-brand-700 focus:ring-2 focus:ring-brand-700/15 h-9 text-xs w-full" />
+                    <input type="text" value={en.heart} onChange={(e) => setEn({ ...en, heart: e.target.value })} placeholder="Comma separated" className="rounded-control border border-line bg-surface px-3 text-ink placeholder:text-ink-3 outline-none transition-colors hover:border-ink-3 focus:border-brand-700 focus:ring-2 focus:ring-brand-700/15 h-9 text-xs w-full" />
                   </div>
                   <div>
                     <label className="block font-semibold text-ink-2 mb-1">Base notes</label>
-                    <input type="text" value={en.base} onChange={(e) => setEn({ ...en, base: e.target.value })} placeholder="Vanilla, Amber" className="rounded-control border border-line bg-surface px-3 text-ink placeholder:text-ink-3 outline-none transition-colors hover:border-ink-3 focus:border-brand-700 focus:ring-2 focus:ring-brand-700/15 h-9 text-xs w-full" />
+                    <input type="text" value={en.base} onChange={(e) => setEn({ ...en, base: e.target.value })} placeholder="Comma separated" className="rounded-control border border-line bg-surface px-3 text-ink placeholder:text-ink-3 outline-none transition-colors hover:border-ink-3 focus:border-brand-700 focus:ring-2 focus:ring-brand-700/15 h-9 text-xs w-full" />
                   </div>
                 </div>
               </div>
