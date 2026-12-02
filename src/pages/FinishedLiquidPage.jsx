@@ -2,11 +2,12 @@
 import { 
   Package, Plus, Search, Filter, AlertTriangle, 
   CheckCircle2, Clock, Check, RefreshCw, X, ArrowRight,
-  FlaskConical, Sparkles, Layers, Box, Info, XCircle, Droplets, ArrowUpRight
+  FlaskConical, Sparkles, Layers, Box, Info, XCircle, Droplets, ArrowUpRight,
+  Pencil, Trash2
 } from 'lucide-react';
-import { 
-  getFinishedLiquidInventory, getFormulas, getRawMaterials, 
-  previewBatchCalculation, createBatch, getBatches 
+import {
+  getFinishedLiquidInventory, getFormulas, getRawMaterials,
+  previewBatchCalculation, createBatch, getBatches, updateBatch, deleteBatch
 } from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
 import { showSuccess, showError, showConfirm, showToast } from '../utils/swal';
@@ -25,6 +26,8 @@ export default function FinishedLiquidPage() {
   const [submitting, setSubmitting] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewData, setPreviewData] = useState(null);
+  // When set, the production modal edits this batch instead of creating a new one
+  const [editingBatch, setEditingBatch] = useState(null);
 
   // Production Form State
   const [productionForm, setProductionForm] = useState({
@@ -102,55 +105,94 @@ export default function FinishedLiquidPage() {
     }
   };
 
+  const fragranceOfFormula = (f) => String(f.fragrance?._id || f.fragrance || '');
+
+  // Formulas of one fragrance: the active one first, then newest version first.
+  const formulasForFragrance = (fragranceId) =>
+    formulas
+      .filter(f => String(fragranceOfFormula(f)) === String(fragranceId))
+      .sort((x, y) => (Number(y.active !== false) - Number(x.active !== false)) || ((y.version || 0) - (x.version || 0)));
+
+  // Never fall back to another fragrance's formula: return null when there is none.
+  const pickFormula = (fragranceId, preferredId) => {
+    const list = formulasForFragrance(fragranceId);
+    return (preferredId && list.find(f => String(f._id) === String(preferredId))) || list[0] || null;
+  };
+
   const handleOpenProduction = (item = null) => {
-    let matchedFormula = null;
-    let targetFragranceId = '';
-
-    if (item) {
-      targetFragranceId = item.fragranceId;
-      matchedFormula = formulas.find(f => 
-        (item.formulaId && String(f._id) === String(item.formulaId)) ||
-        String(f.fragrance?._id || f.fragrance) === String(item.fragranceId)
-      );
-    } else if (liquidInventory.length > 0) {
-      const firstItem = liquidInventory[0];
-      targetFragranceId = firstItem.fragranceId;
-      matchedFormula = formulas.find(f => 
-        (firstItem.formulaId && String(f._id) === String(firstItem.formulaId)) ||
-        String(f.fragrance?._id || f.fragrance) === String(targetFragranceId)
-      );
-    }
-
-    if (!matchedFormula && formulas.length > 0) {
-      matchedFormula = formulas[0];
-      targetFragranceId = matchedFormula.fragrance?._id || matchedFormula.fragrance || '';
-    }
+    const target = item
+      || liquidInventory.find(l => l.hasActiveFormula)
+      || liquidInventory[0]
+      || null;
+    const targetFragranceId = target ? String(target.fragranceId) : '';
+    const matchedFormula = targetFragranceId ? pickFormula(targetFragranceId, target.formulaId) : null;
 
     setProductionForm({
       fragranceId: targetFragranceId,
       formulaId: matchedFormula ? matchedFormula._id : '',
       totalWeightGrams: 2000,
-      concentrationPercent: matchedFormula?.defaultConcentration || 20,
+      concentrationPercent: matchedFormula?.oilPercentage || matchedFormula?.defaultConcentration || 20,
       alcoholRawMaterialId: alcoholMaterials[0]?._id || '',
       productionDate: new Date().toISOString().split('T')[0],
       notes: '',
     });
     setPreviewData(null);
+    setEditingBatch(null);
     setShowProductionModal(true);
+  };
+
+  const handleEditBatch = (b) => {
+    setProductionForm({
+      fragranceId: String(b.fragrance?._id || b.fragrance || ''),
+      formulaId: String(b.formula?._id || b.formula || ''),
+      totalWeightGrams: b.finalBatchWeight || b.totalWeightGrams || 0,
+      concentrationPercent: b.concentration || b.concentrationPercent || 20,
+      alcoholRawMaterialId: String(b.alcoholRawMaterial?._id || b.alcoholRawMaterial || alcoholMaterials[0]?._id || ''),
+      productionDate: b.productionDate
+        ? new Date(b.productionDate).toISOString().split('T')[0]
+        : new Date().toISOString().split('T')[0],
+      notes: b.notes || '',
+    });
+    setPreviewData(null);
+    setEditingBatch(b);
+    setShowProductionModal(true);
+  };
+
+  const handleDeleteBatch = async (b) => {
+    const code = b.batchNumber || b.batchCode || '';
+    const ok = await showConfirm(
+      lang === 'ar' ? `حذف التشغيلة ${code}؟` : `Delete batch ${code}?`,
+      lang === 'ar'
+        ? `سيتم حذف التشغيلة نهائياً وإرجاع الزيوت والكحول للمخزون وخصم ${(b.finalBatchWeight || 0).toLocaleString()} جم من سائل ${b.fragrance?.name || 'العطر'}. لا يمكن التراجع.`
+        : `The batch will be permanently deleted, its oils and alcohol returned to stock and its liquid removed from ${b.fragrance?.name || 'the fragrance'}. This cannot be undone.`,
+      lang === 'ar' ? 'نعم، احذف' : 'Yes, delete',
+      lang === 'ar' ? 'إلغاء' : 'Cancel'
+    );
+    if (!ok) return;
+    try {
+      await deleteBatch(b._id);
+      showSuccess(
+        lang === 'ar' ? 'تم الحذف' : 'Deleted',
+        lang === 'ar' ? `تم حذف التشغيلة ${code} وإرجاع المخزون.` : `Batch ${code} deleted and stock reversed.`
+      );
+      fetchData();
+    } catch (err) {
+      showError(
+        lang === 'ar' ? 'تعذر الحذف' : 'Delete failed',
+        err.response?.data?.message || (lang === 'ar' ? 'تعذر حذف التشغيلة' : 'Could not delete the batch')
+      );
+    }
   };
 
   const handleFragranceChange = (fragranceId) => {
     const invItem = liquidInventory.find(l => String(l.fragranceId) === String(fragranceId));
-    const matchedFormula = formulas.find(f => 
-      (invItem?.formulaId && String(f._id) === String(invItem.formulaId)) ||
-      String(f.fragrance?._id || f.fragrance) === String(fragranceId)
-    );
+    const matchedFormula = pickFormula(fragranceId, invItem?.formulaId);
 
     setProductionForm(prev => ({
       ...prev,
       fragranceId,
       formulaId: matchedFormula ? matchedFormula._id : '',
-      concentrationPercent: matchedFormula?.defaultConcentration || prev.concentrationPercent || 20,
+      concentrationPercent: matchedFormula?.oilPercentage || matchedFormula?.defaultConcentration || prev.concentrationPercent || 20,
     }));
   };
 
@@ -164,7 +206,8 @@ export default function FinishedLiquidPage() {
       return;
     }
 
-    if (previewData?.hasShortage) {
+    // When editing, the server checks stock including what the old batch gives back
+    if (!editingBatch && previewData && (previewData.hasShortage || previewData.canProduce === false)) {
       const confirmShortage = await showConfirm(
         lang === 'ar' ? 'تنبيه نقص في المواد الخام' : 'Raw Material Shortage Alert',
         lang === 'ar' 
@@ -178,7 +221,7 @@ export default function FinishedLiquidPage() {
 
     setSubmitting(true);
     try {
-      await createBatch({
+      const payload = {
         formulaId: productionForm.formulaId,
         fragranceId: productionForm.fragranceId,
         finalBatchWeight: Number(productionForm.totalWeightGrams),
@@ -186,7 +229,23 @@ export default function FinishedLiquidPage() {
         alcoholRawMaterialId: productionForm.alcoholRawMaterialId || undefined,
         productionDate: productionForm.productionDate,
         notes: productionForm.notes,
-      });
+      };
+
+      if (editingBatch) {
+        await updateBatch(editingBatch._id, payload);
+        showSuccess(
+          lang === 'ar' ? 'تم التعديل' : 'Batch Updated',
+          lang === 'ar'
+            ? `تم تعديل التشغيلة ${editingBatch.batchNumber || ''} وتحديث المخزون.`
+            : `Batch ${editingBatch.batchNumber || ''} updated and inventory adjusted.`
+        );
+        setShowProductionModal(false);
+        setEditingBatch(null);
+        fetchData();
+        return;
+      }
+
+      await createBatch(payload);
 
       showSuccess(
         lang === 'ar' ? 'تم الإنتاج بنجاح' : 'Production Completed',
@@ -470,12 +529,15 @@ export default function FinishedLiquidPage() {
                   <th className="py-3 px-4 text-center">
                     {lang === 'ar' ? 'الحالة' : 'Status'}
                   </th>
+                  <th className="py-3 px-4 text-center">
+                    {lang === 'ar' ? 'إجراءات' : 'Actions'}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line text-ink-2 font-normal">
                 {batchesHistory.length === 0 ? (
                   <tr>
-                    <td colSpan="8" className="py-8 text-center text-ink-3">
+                    <td colSpan="9" className="py-8 text-center text-ink-3">
                       {lang === 'ar' ? 'لا توجد تشغيلات إنتاج مسجلة بعد.' : 'No production batches recorded yet.'}
                     </td>
                   </tr>
@@ -504,9 +566,43 @@ export default function FinishedLiquidPage() {
                         {b.productionDate ? new Date(b.productionDate).toISOString().split('T')[0] : '—'}
                       </td>
                       <td className="py-3 px-4 text-center">
-                        <span className="px-2 py-0.5 rounded-control bg-success-50 text-success border border-success/20 text-xs font-semibold">
-                          {lang === 'ar' ? 'تم الخلط والتوريد' : 'Confirmed'}
-                        </span>
+                        {b.status === 'bottled' ? (
+                          <span className="px-2 py-0.5 rounded-control bg-brand-50 text-brand-700 border border-brand-100 text-xs font-semibold">
+                            {lang === 'ar' ? 'تمت التعبئة' : 'Bottled'}
+                          </span>
+                        ) : b.status === 'cancelled' ? (
+                          <span className="px-2 py-0.5 rounded-control bg-danger-50 text-danger border border-danger/20 text-xs font-semibold">
+                            {lang === 'ar' ? 'ملغاة' : 'Cancelled'}
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-control bg-success-50 text-success border border-success/20 text-xs font-semibold">
+                            {lang === 'ar' ? 'تم الخلط والتوريد' : 'Confirmed'}
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 text-center">
+                        <div className="inline-flex items-center gap-1">
+                          {b.status === 'confirmed' && (
+                            <button
+                              type="button"
+                              onClick={() => handleEditBatch(b)}
+                              className="p-1.5 rounded-control text-ink-2 hover:text-brand-700 hover:bg-brand-50 transition-colors"
+                              title={lang === 'ar' ? 'تعديل التشغيلة' : 'Edit batch'}
+                            >
+                              <Pencil size={14} />
+                            </button>
+                          )}
+                          {b.status !== 'bottled' && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteBatch(b)}
+                              className="p-1.5 rounded-control text-ink-2 hover:text-danger hover:bg-danger-50 transition-colors"
+                              title={lang === 'ar' ? 'حذف التشغيلة' : 'Delete batch'}
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -524,9 +620,13 @@ export default function FinishedLiquidPage() {
             <div className="inline-flex items-center justify-center gap-2 rounded-control bg-brand-700 text-white font-medium shadow-card transition-colors duration-150 hover:bg-brand-900 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap h-10 px-4 text-sm">
               <h2 className="text-sm font-semibold flex items-center gap-2">
                 <FlaskConical size={16} />
-                <span>{lang === 'ar' ? 'تشغيلة إنتاج عطر جديدة (New Production)' : 'New Fragrance Production Batch'}</span>
+                <span>
+                  {editingBatch
+                    ? (lang === 'ar' ? `تعديل التشغيلة ${editingBatch.batchNumber || ''}` : `Edit Batch ${editingBatch.batchNumber || ''}`)
+                    : (lang === 'ar' ? 'تشغيلة إنتاج عطر جديدة (New Production)' : 'New Fragrance Production Batch')}
+                </span>
               </h2>
-              <button onClick={() => setShowProductionModal(false)} className="p-1 text-white/80 hover:text-white">
+              <button onClick={() => { setShowProductionModal(false); setEditingBatch(null); }} className="p-1 text-white/80 hover:text-white">
                 <X size={16} />
               </button>
             </div>
@@ -558,16 +658,23 @@ export default function FinishedLiquidPage() {
                   <select
                     required
                     value={productionForm.formulaId}
-                    onChange={(e) => setProductionForm({ ...productionForm, formulaId: e.target.value })}
+                    onChange={(e) => {
+                      const fm = formulas.find(x => String(x._id) === e.target.value);
+                      setProductionForm({ ...productionForm, formulaId: e.target.value, concentrationPercent: fm?.oilPercentage || productionForm.concentrationPercent });
+                    }}
                     className="rounded-control border border-line bg-surface px-3 text-ink placeholder:text-ink-3 outline-none transition-colors hover:border-ink-3 focus:border-brand-700 focus:ring-2 focus:ring-brand-700/15 disabled:bg-canvas disabled:text-ink-3 h-9 text-xs w-full"
                   >
-                    {formulas
-                      .filter(f => !productionForm.fragranceId || String(f.fragrance?._id || f.fragrance) === String(productionForm.fragranceId))
-                      .map(f => (
-                        <option key={f._id} value={f._id}>
-                          {f.name} (v{f.version || 1}) - {f.defaultConcentration || 20}%
-                        </option>
-                      ))}
+                    {!productionForm.formulaId && (
+                      <option value="" disabled>
+                        {lang === 'ar' ? 'لا توجد تركيبة لهذا العطر' : 'No formula for this fragrance'}
+                      </option>
+                    )}
+                    {formulasForFragrance(productionForm.fragranceId).map(fm => (
+                      <option key={fm._id} value={fm._id}>
+                        {fm.name || fm.fragranceName} (v{fm.version || 1}) - {fm.oilPercentage || fm.defaultConcentration || 20}%
+                        {fm.active === false ? (lang === 'ar' ? ' — قديمة' : ' — archived') : ''}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
@@ -673,7 +780,7 @@ export default function FinishedLiquidPage() {
                     </div>
 
                     {/* Shortage Warning */}
-                    {previewData.hasShortage && (
+                    {(previewData.hasShortage || previewData.canProduce === false) && (
                       <div className="p-2.5 bg-warning-50 border border-warning/20 rounded-control text-warning text-xs flex items-start gap-2">
                         <AlertTriangle size={15} className="text-warning shrink-0 mt-0.5" />
                         <div>
@@ -681,9 +788,9 @@ export default function FinishedLiquidPage() {
                             {lang === 'ar' ? 'تنبيه: عجز في مخزون المواد الخام المطلوبة!' : 'Warning: Raw materials stock shortage!'}
                           </span>
                           <ul className="list-disc list-inside mt-1 space-y-0.5">
-                            {previewData.shortages.map((s, idx) => (
+                            {(previewData.shortages || previewData.insufficientMaterials || []).map((s, idx) => (
                               <li key={idx}>
-                                {s.materialName}: {lang === 'ar' ? 'مطلوب' : 'Required'} {s.requiredGrams}g, {lang === 'ar' ? 'متوفر' : 'Available'} {s.availableGrams}g ({lang === 'ar' ? 'عجز' : 'Shortage'}: {s.shortageGrams}g)
+                                {s.name || s.materialName}: {lang === 'ar' ? 'مطلوب' : 'Required'} {s.requiredGrams}g, {lang === 'ar' ? 'متوفر' : 'Available'} {s.availableGrams}g ({lang === 'ar' ? 'عجز' : 'Shortage'}: {Number((s.missingGrams ?? s.shortageGrams ?? 0)).toFixed(2)}g)
                               </li>
                             ))}
                           </ul>
@@ -696,7 +803,7 @@ export default function FinishedLiquidPage() {
                       {previewData.ingredients?.map((ing, idx) => (
                         <div key={idx} className="flex items-center justify-between py-1 px-2 bg-surface rounded-control text-xs border border-line">
                           <span className="font-medium text-ink-2">{ing.name} ({ing.percentage}%)</span>
-                          <span className="font-mono text-ink font-semibold">{ing.weightGrams} g</span>
+                          <span className="font-mono text-ink font-semibold">{Number(ing.grams ?? ing.gramsNeeded ?? ing.weightGrams ?? 0).toFixed(2)} g</span>
                         </div>
                       ))}
                     </div>
@@ -724,7 +831,7 @@ export default function FinishedLiquidPage() {
               <div className="pt-3 border-t border-line flex justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowProductionModal(false)}
+                  onClick={() => { setShowProductionModal(false); setEditingBatch(null); }}
                   className="inline-flex items-center justify-center gap-2 rounded-control bg-surface text-brand-700 border border-line font-medium transition-colors duration-150 hover:bg-brand-50 hover:border-brand-100 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap h-10 px-4 text-sm"
                 >
                   {lang === 'ar' ? 'إلغاء' : 'Cancel'}
@@ -737,12 +844,16 @@ export default function FinishedLiquidPage() {
                   {submitting ? (
                     <>
                       <RefreshCw size={13} className="animate-spin" />
-                      <span>{lang === 'ar' ? 'جاري الخلط والتوريد...' : 'Executing Production...'}</span>
+                      <span>{lang === 'ar' ? 'جاري الحفظ...' : 'Saving...'}</span>
                     </>
                   ) : (
                     <>
                       <Check size={14} />
-                      <span>{lang === 'ar' ? 'تأكيد الإنتاج وإضافة المخزون' : 'Confirm & Produce Batch'}</span>
+                      <span>
+                        {editingBatch
+                          ? (lang === 'ar' ? 'حفظ التعديلات وتحديث المخزون' : 'Save Changes & Adjust Stock')
+                          : (lang === 'ar' ? 'تأكيد الإنتاج وإضافة المخزون' : 'Confirm & Produce Batch')}
+                      </span>
                     </>
                   )}
                 </button>

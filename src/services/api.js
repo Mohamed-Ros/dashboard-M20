@@ -328,6 +328,16 @@ export const createBatch = async (data) => {
   return res.data?.data || res.data;
 };
 
+export const updateBatch = async (id, data) => {
+  const res = await API.put(`/batches/${id}`, data);
+  return res.data?.data || res.data;
+};
+
+export const deleteBatch = async (id) => {
+  const res = await API.delete(`/batches/${id}`);
+  return res.data?.data || res.data;
+};
+
 export const confirmBatch = async (id) => {
   const res = await API.post(`/batches/${id}/confirm`);
   return res.data?.data || res.data;
