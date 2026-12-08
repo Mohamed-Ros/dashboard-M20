@@ -11,10 +11,7 @@ import { showSuccess, showError, showToast } from '../utils/swal';
 
 const ACCOUNT_TYPE_MAP = {
   cash: { label: 'خزينة نقدية (Cash)', icon: DollarSign, color: 'text-success bg-success-50 border-success/20' },
-  vodafone_cash: { label: 'فودافون كاش', icon: Smartphone, color: 'text-danger bg-danger-50 border-danger/20' },
-  instapay: { label: 'إنستاباي (InstaPay)', icon: Smartphone, color: 'text-info bg-info-50 border-info/20' },
   bank: { label: 'حساب بنكي', icon: Building2, color: 'text-info bg-info-50 border-info/20' },
-  cod_courier: { label: 'تحصيلات مناديب الشحن', icon: CreditCard, color: 'text-warning bg-warning-50 border-warning/20' },
   digital_wallet: { label: 'محفظة إلكترونية', icon: Smartphone, color: 'text-info bg-info-50 border-info/20' },
   online_gateway: { label: 'بوابة دفع', icon: CreditCard, color: 'text-warning bg-warning-50 border-warning/20' },
   operating: { label: 'محفظة المصاريف التشغيلية', icon: Wallet, color: 'text-brand-700 bg-brand-50 border-brand-100' },
@@ -34,7 +31,7 @@ export default function CashAccountsPage() {
   // Add Account Form
   const [addForm, setAddForm] = useState({
     accountName: '',
-    accountType: 'vodafone_cash',
+    accountType: 'digital_wallet',
     accountIdentifier: '',
     openingBalance: '',
     notes: '',
@@ -91,7 +88,7 @@ export default function CashAccountsPage() {
   const handleOpenAdd = () => {
     setAddForm({
       accountName: '',
-      accountType: 'vodafone_cash',
+      accountType: 'digital_wallet',
       accountIdentifier: '',
       openingBalance: '',
       notes: '',
@@ -468,7 +465,6 @@ export default function CashAccountsPage() {
                 >
                   <option value="deposit">إيداع / تحويل وارد (+)</option>
                   <option value="withdrawal">سحب / تحويل صادر (-)</option>
-                  <option value="transfer">تحويل بين حسابات</option>
                   <option value="correction">تسوية جرد دوري</option>
                 </select>
               </div>

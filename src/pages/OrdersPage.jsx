@@ -281,7 +281,7 @@ export default function OrdersPage() {
       outboundShippingCost: outFee,
       returnShippingCost: retFee,
       returnReason: order.returnDetails?.returnReason || (isRTL ? 'رفض العميل الاستلام' : 'Customer Refused Delivery'),
-      paymentAccountId: order.returnDetails?.paymentAccountId || (cashAccounts[0]?._id || ''),
+      paymentAccountId: order.returnDetails?.paymentAccountId || '',
       notes: order.returnDetails?.inspectionNotes || ''
     });
   };
@@ -436,7 +436,7 @@ export default function OrdersPage() {
     setRefundModalOrder(order);
     setRefundForm({
       refundAmount: order.total || 0,
-      cashAccountId: order.cashAccount || (cashAccounts[0]?._id || ''),
+      cashAccountId: order.cashAccount || '',
       notes: 'استرداد كامل لقيمة الطلب بعد رفض الاستلام وارتجاع الشحنة'
     });
   };
