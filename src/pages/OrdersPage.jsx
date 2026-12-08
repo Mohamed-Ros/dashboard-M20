@@ -504,7 +504,7 @@ export default function OrdersPage() {
     const res = await Swal.fire({
       icon: 'warning',
       title,
-      html: `<div style="text-align:right;font-size:13px;line-height:1.7">${text}</div>
+      html: `<div style="text-align:right;font-size:13px;line-height:1.7">${text}<br/>أي مبالغ محصلة لهذه الطلبات سيتم خصمها من المحافظ.</div>
         <label style="display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:12px;font-size:13px">
           <span>إرجاع المخزون (السائل والتغليف) للطلبات التي تم خصم مخزونها</span>
           <input id="swal-restock" type="checkbox" checked />
