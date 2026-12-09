@@ -1,12 +1,13 @@
 ﻿import React, { useState, useEffect } from 'react';
 import { 
-  Wallet, Plus, Smartphone, CreditCard, DollarSign, 
-  ArrowUpDown, RefreshCw, X, Check, Building2, TrendingUp, TrendingDown
+  Wallet, Plus, Smartphone, CreditCard, DollarSign,
+  ArrowUpDown, RefreshCw, X, Check, Building2, TrendingUp, TrendingDown, Pencil, Trash2
 } from 'lucide-react';
 import { 
-  getCashAccounts, createCashAccount, adjustCashAccount, transferBetweenAccounts 
+  getCashAccounts, createCashAccount, updateCashAccount, deleteCashAccount,
+  adjustCashAccount, transferBetweenAccounts
 } from '../services/api';
-import { showSuccess, showError, showToast } from '../utils/swal';
+import { showSuccess, showError, showToast, showConfirm } from '../utils/swal';
 
 
 const ACCOUNT_TYPE_MAP = {
@@ -25,6 +26,7 @@ export default function CashAccountsPage() {
   // Modals
   const [showAddModal, setShowAddModal] = useState(false);
   const [showAdjustModal, setShowAdjustModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
   const [selectedAccount, setSelectedAccount] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -35,6 +37,14 @@ export default function CashAccountsPage() {
     accountIdentifier: '',
     openingBalance: '',
     notes: '',
+  });
+
+  const [editForm, setEditForm] = useState({
+    accountName: '',
+    accountType: 'digital_wallet',
+    accountIdentifier: '',
+    notes: '',
+    active: true,
   });
 
   // Adjust Balance Form
@@ -104,6 +114,57 @@ export default function CashAccountsPage() {
       reason: '',
     });
     setShowAdjustModal(true);
+  };
+
+  const handleOpenEdit = (account) => {
+    setSelectedAccount(account);
+    setEditForm({
+      accountName: account.accountName || account.name || '',
+      accountType: account.accountType || account.type || 'digital_wallet',
+      accountIdentifier: account.accountIdentifier || '',
+      notes: account.notes || '',
+      active: account.active !== false,
+    });
+    setShowEditModal(true);
+  };
+
+  const handleUpdateAccount = async (e) => {
+    e.preventDefault();
+    if (!selectedAccount) return;
+    setSubmitting(true);
+    try {
+      await updateCashAccount(selectedAccount._id, {
+        accountName: editForm.accountName,
+        accountType: editForm.accountType,
+        accountIdentifier: editForm.accountIdentifier,
+        notes: editForm.notes,
+        active: editForm.active,
+      });
+      showSuccess('تم التعديل', 'تم تحديث بيانات الخزينة والمحفظة بنجاح');
+      setShowEditModal(false);
+      fetchAccounts();
+    } catch (err) {
+      showError('تعذر التعديل', err.response?.data?.message || 'حدث خطأ أثناء تعديل الحساب');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDeleteAccount = async (account) => {
+    const confirmed = await showConfirm(
+      'حذف الحساب',
+      `هل تريد حذف "${account.accountName}"؟ لا يمكن حذف حساب له رصيد أو حركات مالية.`,
+      'نعم، احذف',
+      'إلغاء'
+    );
+    if (!confirmed) return;
+    try {
+      await deleteCashAccount(account._id);
+      showSuccess('تم الحذف', 'تم حذف الحساب بنجاح');
+      fetchAccounts();
+    } catch (err) {
+      showError('تعذر الحذف', err.response?.data?.message || 'حدث خطأ أثناء حذف الحساب');
+    }
   };
 
   const handleCreateAccount = async (e) => {
@@ -262,20 +323,127 @@ export default function CashAccountsPage() {
                   <span className="text-xs text-ink-3">
                     آخر حركة: {new Date(account.updatedAt || Date.now()).toLocaleDateString('ar-EG')}
                   </span>
-
-                  <button
-                    onClick={() => handleOpenAdjust(account)}
-                    className="px-3 py-1 bg-canvas hover:bg-brand-700 hover:text-white text-ink-2 rounded-control text-xs font-medium flex items-center gap-1 transition-colors"
-                  >
-                    <ArrowUpDown size={12} />
-                    <span>تعديل الرصيد</span>
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => handleOpenEdit(account)}
+                      className="p-1.5 bg-canvas hover:bg-brand-50 text-ink-2 hover:text-brand-700 rounded-control transition-colors"
+                      title="تعديل بيانات الحساب"
+                    >
+                      <Pencil size={13} />
+                    </button>
+                    <button
+                      onClick={() => handleDeleteAccount(account)}
+                      className="p-1.5 bg-canvas hover:bg-danger-50 text-ink-2 hover:text-danger-600 rounded-control transition-colors"
+                      title="حذف الحساب"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                    <button
+                      onClick={() => handleOpenAdjust(account)}
+                      className="px-3 py-1 bg-canvas hover:bg-brand-700 hover:text-white text-ink-2 rounded-control text-xs font-medium flex items-center gap-1 transition-colors"
+                    >
+                      <ArrowUpDown size={12} />
+                      <span>تعديل الرصيد</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             );
           })
         )}
       </div>
+
+      {/* Edit Account Modal */}
+      {showEditModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 rtl">
+          <div className="fixed inset-0 bg-black/40" onClick={() => setShowEditModal(false)} />
+          <div className="relative w-full max-w-md bg-surface rounded-card border border-line shadow-card overlay-shadow z-10">
+            <div className="px-5 py-3.5 border-b border-line bg-canvas flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-brand-700 flex items-center gap-1.5">
+                <Pencil size={16} />
+                <span>تعديل بيانات الخزينة / المحفظة</span>
+              </h2>
+              <button onClick={() => setShowEditModal(false)} className="p-1 text-ink-3 hover:text-ink-2">
+                <X size={16} />
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateAccount} className="p-5 space-y-3.5 text-xs">
+              <div>
+                <label className="block font-medium text-ink-2 mb-1">اسم الحساب / الخزينة *</label>
+                <input
+                  type="text"
+                  required
+                  value={editForm.accountName}
+                  onChange={(e) => setEditForm((p) => ({ ...p, accountName: e.target.value }))}
+                  className="rounded-control border border-line bg-surface px-3 text-ink h-9 text-xs w-full"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-medium text-ink-2 mb-1">نوع الحساب *</label>
+                  <select
+                    value={editForm.accountType}
+                    onChange={(e) => setEditForm((p) => ({ ...p, accountType: e.target.value }))}
+                    className="w-full h-9 bg-surface rounded-card border border-line px-2 text-xs outline-none"
+                  >
+                    {Object.entries(ACCOUNT_TYPE_MAP).map(([k, v]) => (
+                      <option key={k} value={k}>{v.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-medium text-ink-2 mb-1">رقم المحفظة / العنوان</label>
+                  <input
+                    type="text"
+                    value={editForm.accountIdentifier}
+                    onChange={(e) => setEditForm((p) => ({ ...p, accountIdentifier: e.target.value }))}
+                    placeholder="010XXXXXXXX أو name@instapay"
+                    className="rounded-control border border-line bg-surface px-3 text-ink h-9 text-xs w-full"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-medium text-ink-2 mb-1">ملاحظات</label>
+                <textarea
+                  rows="2"
+                  value={editForm.notes}
+                  onChange={(e) => setEditForm((p) => ({ ...p, notes: e.target.value }))}
+                  className="rounded-control border border-line bg-surface px-3 py-2 text-ink h-9 text-xs w-full"
+                />
+              </div>
+
+              <label className="flex items-center gap-2 text-xs text-ink-2">
+                <input
+                  type="checkbox"
+                  checked={editForm.active}
+                  onChange={(e) => setEditForm((p) => ({ ...p, active: e.target.checked }))}
+                />
+                الحساب نشط ويظهر في الاستور
+              </label>
+
+              <div className="pt-3 border-t border-line flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowEditModal(false)}
+                  className="inline-flex items-center justify-center rounded-control bg-surface text-brand-700 border border-line h-8 px-3 text-xs"
+                >
+                  إلغاء
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="inline-flex items-center justify-center rounded-control bg-brand-700 text-white h-8 px-3 text-xs disabled:opacity-50"
+                >
+                  {submitting ? 'جاري الحفظ...' : 'حفظ التعديل'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Add Account Modal */}
       {showAddModal && (

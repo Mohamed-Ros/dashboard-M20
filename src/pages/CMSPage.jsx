@@ -84,11 +84,7 @@ export default function CMSPage() {
 
   // Payment fees: gateway % is charged to the customer; wallet % is only an internal cost
   const [payFees, setPayFees] = useState({ fawaterk: 2.4, fawaterkEnabled: true, vodafoneCash: 0, instaPay: 0 });
-  const [paymentAccounts, setPaymentAccounts] = useState({
-    vodafoneCash: { enabled: true, number: '01012345678', instructions: '' },
-    instaPay: { enabled: true, account: 'elan.perfumes@instapay', instructions: '' },
-    cod: { enabled: true, feeAmount: 0 }
-  });
+  const [codEnabled, setCodEnabled] = useState(true);
 
   // Marketing Tracking & Pixels (Meta Pixel, CAPI, TikTok Pixel)
   const [tracking, setTracking] = useState({
@@ -124,22 +120,7 @@ export default function CMSPage() {
               vodafoneCash: Number(data.payments.vodafoneCash?.feePercent ?? 0),
               instaPay: Number(data.payments.instaPay?.feePercent ?? 0)
             });
-            setPaymentAccounts({
-              vodafoneCash: {
-                enabled: data.payments.vodafoneCash?.enabled !== false,
-                number: data.payments.vodafoneCash?.number || '',
-                instructions: data.payments.vodafoneCash?.instructions || ''
-              },
-              instaPay: {
-                enabled: data.payments.instaPay?.enabled !== false,
-                account: data.payments.instaPay?.account || '',
-                instructions: data.payments.instaPay?.instructions || ''
-              },
-              cod: {
-                enabled: data.payments.cod?.enabled !== false,
-                feeAmount: Number(data.payments.cod?.feeAmount ?? 0)
-              }
-            });
+            setCodEnabled(data.payments.cod?.enabled !== false);
           }
           if (data.announcement) {
             setAnnouncement({
@@ -323,21 +304,9 @@ export default function CMSPage() {
       const payload = {
         payments: {
           fawaterk: { enabled: payFees.fawaterkEnabled, feePercent: Math.max(0, Number(payFees.fawaterk) || 0), feeInitialized: true },
-          vodafoneCash: {
-            enabled: paymentAccounts.vodafoneCash.enabled,
-            number: String(paymentAccounts.vodafoneCash.number || '').trim(),
-            instructions: String(paymentAccounts.vodafoneCash.instructions || '').trim(),
-            feePercent: Math.max(0, Number(payFees.vodafoneCash) || 0)
-          },
-          instaPay: {
-            enabled: paymentAccounts.instaPay.enabled,
-            account: String(paymentAccounts.instaPay.account || '').trim(),
-            instructions: String(paymentAccounts.instaPay.instructions || '').trim(),
-            feePercent: Math.max(0, Number(payFees.instaPay) || 0)
-          },
           cod: {
-            enabled: paymentAccounts.cod.enabled,
-            feeAmount: Math.max(0, Number(paymentAccounts.cod.feeAmount) || 0)
+            enabled: codEnabled,
+            feeAmount: 0
           }
         },
         orderCosts,
@@ -639,42 +608,18 @@ export default function CMSPage() {
           {/* Payment fee percentages */}
           <div className="bg-surface rounded-card border border-line shadow-card p-4 space-y-3">
             <div>
-              <h4 className="text-xs font-semibold text-ink">{lang === 'ar' ? 'بيانات ووسائل الدفع' : 'Payment methods & accounts'}</h4>
+              <h4 className="text-xs font-semibold text-ink">{lang === 'ar' ? 'إعدادات رسوم الدفع' : 'Payment fee settings'}</h4>
               <p className="text-xs text-ink-2">
                 {lang === 'ar'
-                  ? 'عدّل رقم المحفظة وعنوان إنستاباي وحدد الوسائل المتاحة للعميل. أي وسيلة مطفأة لن تظهر في صفحة الدفع.'
-                  : 'Update wallet numbers and InstaPay addresses, and choose which methods are available to customers.'}
+                  ? 'إدارة أرقام المحافظ تتم من صفحة الخزائن وحسابات الدفع. هنا تُضبط نسب الرسوم ووسيلة الدفع عند الاستلام.'
+                  : 'Manage wallet numbers from the Treasury & Payment Accounts page. Configure fees and COD here.'}
               </p>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="border border-line rounded-control p-3 space-y-2">
-                <label className="flex items-center justify-between text-xs font-semibold text-ink">
-                  <span>{lang === 'ar' ? 'فودافون كاش' : 'Vodafone Cash'}</span>
-                  <span className="flex items-center gap-1 font-normal">
-                    <input type="checkbox" checked={paymentAccounts.vodafoneCash.enabled} onChange={(e) => setPaymentAccounts((p) => ({ ...p, vodafoneCash: { ...p.vodafoneCash, enabled: e.target.checked } }))} />
-                    {lang === 'ar' ? 'مفعّلة' : 'Enabled'}
-                  </span>
-                </label>
-                <input type="text" inputMode="tel" value={paymentAccounts.vodafoneCash.number} onChange={(e) => setPaymentAccounts((p) => ({ ...p, vodafoneCash: { ...p.vodafoneCash, number: e.target.value } }))} placeholder={lang === 'ar' ? 'رقم المحفظة' : 'Wallet number'} className="rounded-control border border-line bg-surface px-3 text-ink h-9 text-xs w-full" />
-                <textarea value={paymentAccounts.vodafoneCash.instructions} onChange={(e) => setPaymentAccounts((p) => ({ ...p, vodafoneCash: { ...p.vodafoneCash, instructions: e.target.value } }))} placeholder={lang === 'ar' ? 'تعليمات التحويل للعملاء' : 'Customer transfer instructions'} rows={2} className="rounded-control border border-line bg-surface px-3 py-2 text-ink text-xs w-full resize-none" />
-              </div>
-              <div className="border border-line rounded-control p-3 space-y-2">
-                <label className="flex items-center justify-between text-xs font-semibold text-ink">
-                  <span>{lang === 'ar' ? 'إنستاباي' : 'InstaPay'}</span>
-                  <span className="flex items-center gap-1 font-normal">
-                    <input type="checkbox" checked={paymentAccounts.instaPay.enabled} onChange={(e) => setPaymentAccounts((p) => ({ ...p, instaPay: { ...p.instaPay, enabled: e.target.checked } }))} />
-                    {lang === 'ar' ? 'مفعّلة' : 'Enabled'}
-                  </span>
-                </label>
-                <input type="text" value={paymentAccounts.instaPay.account} onChange={(e) => setPaymentAccounts((p) => ({ ...p, instaPay: { ...p.instaPay, account: e.target.value } }))} placeholder={lang === 'ar' ? 'عنوان إنستاباي' : 'InstaPay address'} className="rounded-control border border-line bg-surface px-3 text-ink h-9 text-xs w-full" />
-                <textarea value={paymentAccounts.instaPay.instructions} onChange={(e) => setPaymentAccounts((p) => ({ ...p, instaPay: { ...p.instaPay, instructions: e.target.value } }))} placeholder={lang === 'ar' ? 'تعليمات التحويل للعملاء' : 'Customer transfer instructions'} rows={2} className="rounded-control border border-line bg-surface px-3 py-2 text-ink text-xs w-full resize-none" />
-              </div>
-            </div>
             <label className="flex items-center gap-2 text-xs text-ink-2">
-              <input type="checkbox" checked={paymentAccounts.cod.enabled} onChange={(e) => setPaymentAccounts((p) => ({ ...p, cod: { ...p.cod, enabled: e.target.checked } }))} />
+              <input type="checkbox" checked={codEnabled} onChange={(e) => setCodEnabled(e.target.checked)} />
               {lang === 'ar' ? 'تفعيل الدفع عند الاستلام' : 'Enable Cash on Delivery'}
             </label>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <label className="text-xs text-ink-2 space-y-1">
                 <span className="flex items-center justify-between">
                   <span>{lang === 'ar' ? 'بوابة الدفع (على العميل) %' : 'Payment gateway (charged to customer) %'}</span>
@@ -684,14 +629,6 @@ export default function CMSPage() {
                   </span>
                 </span>
                 <input type="number" min="0" step="0.1" value={payFees.fawaterk} onChange={(e) => setPayFees((p) => ({ ...p, fawaterk: e.target.value }))} className="rounded-control border border-line bg-surface px-3 text-ink outline-none hover:border-ink-3 focus:border-brand-700 focus:ring-2 focus:ring-brand-700/15 h-9 text-xs w-full" />
-              </label>
-              <label className="text-xs text-ink-2 space-y-1">
-                <span className="block">{lang === 'ar' ? 'فودافون كاش (تكلفة داخلية) %' : 'Vodafone Cash (internal cost) %'}</span>
-                <input type="number" min="0" step="0.1" value={payFees.vodafoneCash} onChange={(e) => setPayFees((p) => ({ ...p, vodafoneCash: e.target.value }))} className="rounded-control border border-line bg-surface px-3 text-ink outline-none hover:border-ink-3 focus:border-brand-700 focus:ring-2 focus:ring-brand-700/15 h-9 text-xs w-full" />
-              </label>
-              <label className="text-xs text-ink-2 space-y-1">
-                <span className="block">{lang === 'ar' ? 'إنستاباي (تكلفة داخلية) %' : 'InstaPay (internal cost) %'}</span>
-                <input type="number" min="0" step="0.1" value={payFees.instaPay} onChange={(e) => setPayFees((p) => ({ ...p, instaPay: e.target.value }))} className="rounded-control border border-line bg-surface px-3 text-ink outline-none hover:border-ink-3 focus:border-brand-700 focus:ring-2 focus:ring-brand-700/15 h-9 text-xs w-full" />
               </label>
             </div>
           </div>

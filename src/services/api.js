@@ -457,6 +457,22 @@ export const createCashAccount = async (data) => {
   return res.data?.data || res.data;
 };
 
+export const updateCashAccount = async (id, data) => {
+  const res = await API.put(`/finance/cash-accounts/${id}`, {
+    name: data.name ?? data.accountName,
+    type: data.type ?? data.accountType,
+    accountIdentifier: data.accountIdentifier,
+    notes: data.notes,
+    active: data.active
+  });
+  return res.data?.data || res.data;
+};
+
+export const deleteCashAccount = async (id) => {
+  const res = await API.delete(`/finance/cash-accounts/${id}`);
+  return res.data?.data || res.data;
+};
+
 export const adjustCashAccount = async (id, data) => {
   const change = Number(data.amountChange ?? data.amount);
   const signed = data.type === 'withdrawal' ? -Math.abs(change) : data.type === 'deposit' ? Math.abs(change) : change;
