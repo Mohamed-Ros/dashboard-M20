@@ -14,7 +14,7 @@ const COLS = [
 const PAY_LABELS = {
   cod: { ar: 'الدفع عند الاستلام', en: 'Cash on delivery' },
   cash_on_delivery: { ar: 'الدفع عند الاستلام', en: 'Cash on delivery' },
-  vodafone_cash: { ar: 'فودافون كاش', en: 'Vodafone Cash' },
+  vodafone_cash: { ar: 'محفظة كاش', en: 'Cash Wallet' },
   instapay: { ar: 'إنستاباي', en: 'InstaPay' },
   fawaterk: { ar: 'بوابة الدفع (فواتيرك)', en: 'Payment gateway' },
   card: { ar: 'بوابة الدفع (كارت)', en: 'Payment gateway (card)' }
@@ -41,7 +41,7 @@ const monthStart = () => {
 
 
 const PAY_NAMES = {
-  cod: 'الدفع عند الاستلام', cash_on_delivery: 'الدفع عند الاستلام', vodafone_cash: 'فودافون كاش',
+  cod: 'الدفع عند الاستلام', cash_on_delivery: 'الدفع عند الاستلام', vodafone_cash: 'محفظة كاش',
   instapay: 'إنستاباي', fawaterk: 'بوابة الدفع', card: 'بوابة الدفع (كارت)'
 };
 

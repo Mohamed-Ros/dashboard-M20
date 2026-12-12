@@ -55,7 +55,7 @@ const renderPaymentMethodBadge = (method, isPaid, isRTL = true) => {
   
   if (method === 'vodafone_cash') {
     icon = <Smartphone size={12} strokeWidth={1.5} />;
-    label = isRTL ? 'فودافون كاش' : 'Vodafone Cash';
+    label = isRTL ? 'محفظة كاش' : 'Cash Wallet';
   } else if (method === 'instapay') {
     icon = <Smartphone size={12} strokeWidth={1.5} />;
     label = isRTL ? 'إنستاباي' : 'InstaPay';
@@ -1608,7 +1608,7 @@ export default function OrdersPage() {
                         className="w-full h-8 bg-surface border border-line rounded-control px-2 text-xs outline-none"
                       >
                         <option value="cash_on_delivery">{isRTL ? 'عند الاستلام' : 'Cash on Delivery (COD)'}</option>
-                        <option value="vodafone_cash">{isRTL ? 'فودافون كاش' : 'Vodafone Cash'}</option>
+                        <option value="vodafone_cash">{isRTL ? 'محفظة كاش' : 'Cash Wallet'}</option>
                         <option value="instapay">{isRTL ? 'إنستاباي' : 'InstaPay'}</option>
                         <option value="card">{isRTL ? 'بطاقة بنكية / فيزا' : 'Bank Card / Visa'}</option>
                       </select>
