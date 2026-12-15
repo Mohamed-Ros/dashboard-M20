@@ -38,23 +38,23 @@
 
   /* ================= M20 DASHBOARD DESIGN SYSTEM: TOKENS ================= */
   /* Surfaces */
-  --color-canvas: #F4F6F4;        /* app background */
+  --color-canvas: #F6F5F3;        /* app background */
   --color-surface: #FFFFFF;       /* cards, topbar, inputs */
-  --color-line: #E3E8E5;          /* all borders / dividers */
+  --color-line: #ECE9E4;          /* all borders / dividers */
   --color-photo: #E9E8E6;         /* ground behind product photos */
   /* Ink (text) */
-  --color-ink: #12201C;           /* primary text */
-  --color-ink-2: #4B5B56;         /* secondary text */
-  --color-ink-3: #8A9893;         /* muted / placeholder */
+  --color-ink: #1C1712;           /* primary text */
+  --color-ink-2: #6B645C;         /* secondary text */
+  --color-ink-3: #A39C93;         /* muted / placeholder */
   /* Brand */
-  --color-brand-900: #0F3830;     /* sidebar */
-  --color-brand-700: #174F43;     /* primary actions */
-  --color-brand-600: #1F6354;
-  --color-brand-100: #D3E5DF;
-  --color-brand-50: #EAF2EF;      /* soft tints, hover */
-  --color-accent: #FF9D00;        /* highlights, key CTA */
-  --color-accent-600: #E68D00;
-  --color-accent-50: #FFF4DE;
+  --color-brand-900: #2B1A08;     /* dark ink surfaces */
+  --color-brand-700: #E26D00;     /* primary actions (orange) */
+  --color-brand-600: #F07F00;
+  --color-brand-100: #FCDDB8;
+  --color-brand-50: #FFF4E6;      /* soft tints, hover */
+  --color-accent: #F28100;        /* highlights, key CTA */
+  --color-accent-600: #D96F00;
+  --color-accent-50: #FFF4E6;
   /* Status */
   --color-success: #15803D;  --color-success-50: #E7F5EC;
   --color-warning: #B45309;  --color-warning-50: #FEF3E0;
@@ -62,16 +62,16 @@
   --color-info:    #1D4ED8;  --color-info-50:    #E8EEFD;
 
   /* Shape + elevation */
-  --radius-control: 8px;          /* buttons, inputs */
-  --radius-card: 12px;            /* cards, panels */
-  --shadow-card: 0 1px 2px rgba(15, 56, 48, 0.05), 0 1px 1px rgba(15, 56, 48, 0.03);
-  --shadow-pop: 0 12px 32px -8px rgba(15, 56, 48, 0.18), 0 2px 6px rgba(15, 56, 48, 0.06);
+  --radius-control: 12px;          /* buttons, inputs */
+  --radius-card: 20px;            /* cards, panels */
+  --shadow-card: 0 1px 2px rgba(43, 26, 8, 0.04), 0 4px 16px -6px rgba(43, 26, 8, 0.06);
+  --shadow-pop: 0 16px 40px -10px rgba(43, 26, 8, 0.22), 0 2px 6px rgba(43, 26, 8, 0.06);
 }
 
 @layer base {
   :root {
-    --color-accent: #174F43;
-    --color-accent-hover: #0F3830;
+    --color-accent: #F28100;
+    --color-accent-hover: #D96F00;
     --color-orange: #FF9D00;
     --color-orange-hover: #E68D00;
     --color-bg: #f8fafc;

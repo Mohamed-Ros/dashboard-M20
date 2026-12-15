@@ -18,16 +18,16 @@ export default function StatCard({ label, value, hint, icon: Icon, tone = 'brand
   const inner = (
     <div className="p-5 flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <p className="text-xs font-medium text-ink-2 uppercase tracking-wide">{label}</p>
+        <p className="text-sm font-medium text-ink-2">{label}</p>
         {loading ? (
           <div className="mt-2 h-8 w-24 rounded bg-canvas animate-pulse" />
         ) : (
-          <p className="mt-1.5 text-3xl font-semibold text-ink leading-none tabular-nums">{value}</p>
+          <p className="mt-1.5 text-3xl font-extrabold text-ink leading-none tabular-nums">{value}</p>
         )}
         {hint && <p className="mt-2 text-xs text-ink-2">{hint}</p>}
       </div>
       {Icon && (
-        <span className={`w-10 h-10 shrink-0 rounded-control flex items-center justify-center ${TONES[tone]}`}>
+        <span className={`w-11 h-11 shrink-0 rounded-full flex items-center justify-center ${TONES[tone]}`}>
           <Icon size={20} strokeWidth={1.7} />
         </span>
       )}

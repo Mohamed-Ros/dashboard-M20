@@ -26,7 +26,7 @@ export default function Topbar({ onOpenMenu }) {
   }, []);
 
   return (
-    <header className="h-16 shrink-0 bg-surface border-b border-line flex items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+    <header className="h-[72px] shrink-0 bg-transparent flex items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
@@ -65,7 +65,7 @@ export default function Topbar({ onOpenMenu }) {
           href={STORE_URL}
           target="_blank"
           rel="noreferrer"
-          className="hidden md:inline-flex items-center gap-1.5 h-8 px-3 rounded-control border border-line text-xs font-medium text-ink-2 hover:bg-brand-50 hover:text-brand-700 transition-colors"
+          className="hidden md:inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-surface border border-line text-xs font-medium text-ink-2 hover:bg-brand-50 hover:text-brand-700 transition-colors"
         >
           <ExternalLink size={13} />
           {lang === 'ar' ? 'المتجر' : 'View store'}

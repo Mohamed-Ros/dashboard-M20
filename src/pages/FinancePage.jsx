@@ -322,8 +322,15 @@ export default function FinancePage() {
               {formatCurrency(Math.round(summary.grossSales))}
             </h3>
             <span className="text-xs text-ink-3 block mt-0.5">
-              {summary.totalOrdersCount} {lang === 'ar' ? 'طلب مؤكد' : 'orders'}
+              {summary.totalOrdersCount} {lang === 'ar' ? 'طلب مدفوع/مُسلَّم' : 'paid/delivered orders'}
             </span>
+            {summary.pendingOrdersCount > 0 && (
+              <span className="text-xs text-warning block mt-0.5">
+                + {formatCurrency(Math.round(summary.pendingSales))} {lang === 'ar'
+                  ? `معلّقة (${summary.pendingOrdersCount} طلب)`
+                  : `pending (${summary.pendingOrdersCount})`}
+              </span>
+            )}
           </div>
         </div>
 

@@ -54,14 +54,14 @@ export default function DashboardLayout({ children }) {
   return (
     <div dir={dir} className={`h-screen w-screen flex bg-canvas text-ink overflow-hidden ${isRTL ? "font-['Cairo',sans-serif]" : 'font-sans'}`}>
       {/* Desktop sidebar */}
-      <aside className={`hidden lg:block shrink-0 h-full transition-[width] duration-200 ${collapsed ? 'w-[76px]' : 'w-[264px]'}`}>
+      <aside className={`hidden lg:block shrink-0 h-full p-3 transition-[width] duration-200 ${collapsed ? 'w-[100px]' : 'w-[288px]'}`}>
         <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} onLogout={handleLogout} />
       </aside>
 
       {/* Mobile drawer */}
       {drawerOpen && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
-          <div className="absolute inset-0 bg-brand-900/50 backdrop-blur-[2px]" onClick={() => setDrawerOpen(false)} />
+          <div className="absolute inset-0 bg-brand-900/40 backdrop-blur-[2px]" onClick={() => setDrawerOpen(false)} />
           <div className="relative h-full w-[280px] max-w-[85vw] shadow-pop">
             <Sidebar mobile onNavigate={() => setDrawerOpen(false)} onLogout={handleLogout} />
           </div>

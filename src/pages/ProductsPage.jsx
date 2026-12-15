@@ -79,6 +79,7 @@ const initialProductState = {
   pyramidImage: { url: '', publicId: '', alt: '' },
   packagingImage: { url: '', publicId: '', alt: '' },
   featured: false,
+  stockMode: 'liquid',
   preOrder: { enabled: false, expectedDate: '', noteAr: '', noteEn: '' },
   active: true
 };
@@ -183,6 +184,7 @@ export default function ProductsPage() {
       sillageHours: product.sillageHours !== undefined && product.sillageHours !== null ? product.sillageHours : '',
       occasions: Array.isArray(product.occasions) ? product.occasions : [],
       featured: !!product.featured,
+      stockMode: product.stockMode || 'liquid',
       preOrder: {
         enabled: !!product.preOrder?.enabled,
         expectedDate: product.preOrder?.expectedDate ? String(product.preOrder.expectedDate).slice(0, 10) : '',
@@ -331,6 +333,7 @@ export default function ProductsPage() {
       pyramidImage: formData.pyramidImage,
       packagingImage: formData.packagingImage,
       featured: formData.featured,
+      stockMode: formData.stockMode || 'liquid',
       preOrder: {
         enabled: !!formData.preOrder?.enabled,
         expectedDate: formData.preOrder?.expectedDate || null,
@@ -909,6 +912,22 @@ export default function ProductsPage() {
                     onChange={(e) => setFormData({ ...formData, active: e.target.checked })}
                   />
                 </label>
+
+                <div className="p-3 bg-canvas border border-line rounded-control space-y-2">
+                  <span className="text-xs font-semibold text-ink-2 block">طريقة خصم المخزون عند البيع</span>
+                  <select
+                    className="w-full h-10 px-3 rounded-control border border-line bg-surface text-sm"
+                    value={formData.stockMode || 'liquid'}
+                    onChange={(e) => setFormData({ ...formData, stockMode: e.target.value })}
+                  >
+                    <option value="liquid">من السائل الجاهز (بالجرام) + خامات التغليف</option>
+                    <option value="bottles">من الزجاجات الجاهزة فقط (مخزون المقاس)</option>
+                    <option value="bottles_then_liquid">زجاجات جاهزة أولاً، والباقي من السائل</option>
+                  </select>
+                  <p className="text-[11px] text-ink-3 leading-relaxed">
+                    السائل = رصيد عطر هذا المنتج (مثل CRUSH). العروض (الباندلز) بتخصم كل مكوّن من مخزون منتجه بنفس الطريقة.
+                  </p>
+                </div>
 
                 <label className="flex items-center justify-between gap-3 p-3 bg-warning-50 border border-warning/20 rounded-control cursor-pointer">
                   <span className="text-xs font-semibold text-warning">تفعيل "طلب مسبق" (Pre-order) لهذا المنتج</span>
